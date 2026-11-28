@@ -168,9 +168,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = memo(({
                 <p className="text-xs font-medium text-stone-600">
                   Chưa có dữ liệu doanh thu hoặc tiền vốn trong 6 tháng gần đây
                 </p>
-                <p className="text-[11px] text-stone-400 mt-1 mb-3">
-                  Ghi nhận các khoản Thu - Chi để theo dõi tiến độ hoàn vốn và lợi nhuận từng tháng
-                </p>
+                
                 <button
                   onClick={() => onNavigateTab('revenue')}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-950 hover:bg-stone-800 text-white text-xs font-semibold rounded-md transition-colors cursor-pointer"

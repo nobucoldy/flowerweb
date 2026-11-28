@@ -28,7 +28,6 @@ export const CartDrawer: React.FC = () => {
       return
     }
 
-    const orderId = Math.random().toString(36).substring(2, 7).toUpperCase()
     let text = `${messageTemplate}\n`
     text += `---------------------------------\n`
     items.forEach((item, idx) => {
@@ -36,7 +35,6 @@ export const CartDrawer: React.FC = () => {
     })
     text += `---------------------------------\n`
     text += `Tổng cộng: ${getTotalPrice().toLocaleString('vi-VN')}đ\n`
-    text += `Mã đơn nháp: #${orderId}\n`
     text += `(Nhờ shop liên hệ tư vấn giúp mình nha!)`
 
     setOrderText(text)
