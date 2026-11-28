@@ -1,131 +1,71 @@
 import React, { memo } from 'react'
-import { LogOut, Sliders, Images, Mail } from 'lucide-react'
+import { LogOut, Menu, ExternalLink } from 'lucide-react'
 import type { AdminTab } from './types'
 
 interface AdminHeaderProps {
   userEmail?: string
   activeTab: AdminTab
-  setActiveTab: (tab: AdminTab) => void
+  onOpenMobileMenu: () => void
   onSignOut: () => void
   onNavigateHome: () => void
-  counts: {
-    products?: number
-    banners?: number
-    showcase?: number
-    feedbackTotal?: number
-    feedbackUnread?: number
-    orders?: number
-  }
+}
+
+const TAB_TITLES: Record<AdminTab, string> = {
+  dashboard: 'Dashboard',
+  products: 'Sản phẩm',
+  revenue: 'Doanh thu & Thu chi',
+  banners: 'Banner trang chủ',
+  showcase: 'Ảnh hoa thực tế',
+  feedback: 'Hòm thư ẩn danh',
+  settings: 'Cài đặt cửa hàng'
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = memo(({
   userEmail,
   activeTab,
-  setActiveTab,
+  onOpenMobileMenu,
   onSignOut,
-  onNavigateHome,
-  counts
+  onNavigateHome
 }) => {
   return (
-    <>
-      {/* Admin Navbar */}
-      <header className="bg-white border-b border-stone-200 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="font-serif text-xl font-medium tracking-wide text-stone-950">Que Anh Flower</span>
-            <span className="bg-rose-50 text-rose-700 border border-rose-200 text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-xs">
-              Quản trị viên
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-4">
-            <button
-              onClick={onNavigateHome}
-              className="text-xs text-stone-500 hover:text-stone-950 transition-colors hidden sm:inline cursor-pointer"
-            >
-              ← Xem Cửa Hàng
-            </button>
-            <span className="text-xs text-stone-400 hidden md:inline">|</span>
-            <span className="text-xs text-stone-500 hidden sm:inline">{userEmail || 'admin@queanhflower.com'}</span>
-            <button 
-              onClick={onSignOut}
-              className="flex items-center gap-1.5 px-3 py-1.5 border border-stone-200 rounded-sm hover:bg-stone-50 text-xs font-semibold tracking-wider text-stone-700 transition-colors duration-200 cursor-pointer"
-            >
-              <LogOut size={14} />
-              Đăng xuất
-            </button>
-          </div>
+    <header className="bg-white/95 backdrop-blur-xs border-b border-stone-200 sticky top-0 z-20">
+      <div className="px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={onOpenMobileMenu}
+            className="lg:hidden p-2 -ml-1 rounded-md border border-stone-200 text-stone-700 hover:bg-stone-50 cursor-pointer shrink-0"
+            aria-label="Mở menu quản trị"
+          >
+            <Menu size={18} />
+          </button>
+
+          <h1 className="font-serif text-lg sm:text-xl font-medium text-stone-950 truncate">
+            {TAB_TITLES[activeTab]}
+          </h1>
         </div>
-      </header>
 
-      {/* Admin Subnav tabs */}
-      <div className="bg-white border-b border-stone-200">
-        <div className="max-w-6xl mx-auto px-6 flex gap-6 sm:gap-8 overflow-x-auto">
-          <button 
-            onClick={() => setActiveTab('products')}
-            className={`py-4 border-b-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'products' ? 'border-stone-950 text-stone-950' : 'border-transparent text-stone-400 hover:text-stone-700'
-            }`}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            onClick={onNavigateHome}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-600 hover:text-stone-950 border border-stone-200 rounded-md hover:bg-stone-50 transition-colors cursor-pointer"
           >
-            Sản phẩm {counts.products !== undefined ? `(${counts.products})` : ''}
+            <ExternalLink size={13} />
+            Xem cửa hàng
           </button>
 
-          <button 
-            onClick={() => setActiveTab('banners')}
-            className={`py-4 border-b-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'banners' ? 'border-stone-950 text-stone-950' : 'border-transparent text-stone-400 hover:text-stone-700'
-            }`}
-          >
-            <Sliders size={14} />
-            Banner trang chủ {counts.banners !== undefined ? `(${counts.banners})` : ''}
-          </button>
+          <span className="hidden xl:inline text-xs text-stone-500 px-2">
+            {userEmail || 'admin@queanhflower.com'}
+          </span>
 
-          <button 
-            onClick={() => setActiveTab('showcase')}
-            className={`py-4 border-b-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'showcase' ? 'border-stone-950 text-stone-950' : 'border-transparent text-stone-400 hover:text-stone-700'
-            }`}
+          <button
+            onClick={onSignOut}
+            className="flex items-center gap-1.5 px-3 py-1.5 border border-stone-200 rounded-md hover:bg-stone-50 text-xs font-semibold tracking-wide text-stone-700 transition-colors cursor-pointer"
           >
-            <Images size={14} />
-            Ảnh hoa thực tế {counts.showcase !== undefined ? `(${counts.showcase})` : ''}
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('feedback')}
-            className={`py-4 border-b-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'feedback' ? 'border-stone-950 text-stone-950' : 'border-transparent text-stone-400 hover:text-stone-700'
-            }`}
-          >
-            <Mail size={14} />
-            Hòm thư ẩn danh
-            {(counts.feedbackUnread ?? 0) > 0 ? (
-              <span className="bg-rose-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-0.5">
-                {counts.feedbackUnread} mới
-              </span>
-            ) : counts.feedbackTotal !== undefined ? (
-              <span className="text-stone-400 text-[10px]">({counts.feedbackTotal})</span>
-            ) : null}
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('orders')}
-            className={`py-4 border-b-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'orders' ? 'border-stone-950 text-stone-950' : 'border-transparent text-stone-400 hover:text-stone-700'
-            }`}
-          >
-            Lịch sử Click đơn {counts.orders !== undefined ? `(${counts.orders})` : ''}
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('settings')}
-            className={`py-4 border-b-2 text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === 'settings' ? 'border-stone-950 text-stone-950' : 'border-transparent text-stone-400 hover:text-stone-700'
-            }`}
-          >
-            Cài đặt cửa hàng
+            <LogOut size={14} />
+            <span className="hidden sm:inline">Đăng xuất</span>
           </button>
         </div>
       </div>
-    </>
+    </header>
   )
 })

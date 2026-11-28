@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { Plus, Edit, Trash2, Eye, EyeOff, Upload, X, Loader2, Save, Search, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase, supabaseAdmin, uploadStorageImage } from '../../../lib/supabaseClient'
 import { withDbRetry } from '../../../lib/supabaseHelper'
@@ -10,7 +11,7 @@ interface ProductsTabProps {
   onProductsLoaded?: (products: AdminProduct[]) => void
 }
 
-const ITEMS_PER_PAGE = 20
+const ITEMS_PER_PAGE = 6
 
 export const ProductsTab: React.FC<ProductsTabProps> = ({ onProductsLoaded }) => {
   const [products, setProducts] = useState<AdminProduct[]>([])
@@ -307,6 +308,13 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ onProductsLoaded }) =>
     setCurrentPage(1)
   }, [searchTerm, statusFilter, sortBy])
 
+  // Bảo vệ trang hiện tại không vượt quá tổng số trang khi xóa sản phẩm
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, totalPages])
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -493,171 +501,175 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({ onProductsLoaded }) =>
       )}
 
       {/* MODAL THÊM / SỬA SẢN PHẨM */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-md w-full max-w-lg shadow-xl overflow-hidden animate-slide-up">
-            
-            {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-stone-100 flex items-center justify-between">
-              <h3 className="text-base font-medium font-serif tracking-wide text-stone-950">
-                {editingProduct ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
-              </h3>
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Modal Form */}
-            <form onSubmit={handleSaveProduct} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                  Tên hoặc Mã hoa
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Bó hoa hồng lụa Rosy Premium"
-                  value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
-                  className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                    Giá bán (VND)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ví dụ: 380000 hoặc 380k"
-                    value={prodPrice}
-                    onChange={(e) => setProdPrice(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
-                  />
-                  {prodPrice ? (
-                    <span className="text-[10px] text-stone-500 mt-1 block font-medium">
-                      = {parsePriceInput(prodPrice).toLocaleString('vi-VN')}đ
-                    </span>
-                  ) : null}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                    Phân loại hoa
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ví dụ: Hoa hồng, Tulip, Hoa cưới..."
-                    value={prodCategory}
-                    onChange={(e) => setProdCategory(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                    Trạng thái hiển thị
-                  </label>
-                  <select
-                    value={prodStatus}
-                    onChange={(e) => setProdStatus(e.target.value as 'active' | 'inactive')}
-                    className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
-                  >
-                    <option value="active">Hiển thị bán (Active)</option>
-                    <option value="inactive">Tạm ẩn (Inactive)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                    Lượt xem ban đầu
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={prodViews}
-                    onChange={(e) => setProdViews(e.target.value)}
-                    className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
-                  />
-                </div>
-              </div>
-
-              {/* Upload ảnh */}
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                  Hình ảnh hoa (Tỉ lệ khuyến nghị 3:4 hoặc 1:1)
-                </label>
-                <div 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-stone-200 hover:border-stone-400 bg-stone-50 hover:bg-stone-100/50 rounded-md p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 group min-h-[140px]"
-                >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      ;(e.target as HTMLInputElement).value = ''
-                    }}
-                    accept="image/*"
-                    className="hidden"
-                  />
-                  {imagePreview ? (
-                    <div className="relative w-24 h-32 border border-stone-200 rounded-sm overflow-hidden bg-white shadow-xs">
-                      <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-stone-950/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Upload size={16} className="text-white" />
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <Upload size={22} className="text-stone-400 group-hover:text-stone-600 transition-colors" />
-                      <div className="text-stone-600 text-xs font-medium">Bấm để tải ảnh lên</div>
-                      <div className="text-[10px] text-stone-400">JPG, PNG, WEBP</div>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Modal Footer Actions */}
-              <div className="flex justify-end gap-3 border-t border-stone-100 pt-4 mt-5">
+      {isModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/50 backdrop-blur-xs p-4 sm:p-6 flex justify-center items-start sm:items-center">
+            <div className="bg-white rounded-md w-full max-w-lg max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)] shadow-2xl flex flex-col overflow-hidden my-auto">
+              {/* Modal Header */}
+              <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between shrink-0 bg-white">
+                <h3 className="text-base font-medium font-serif tracking-wide text-stone-950">
+                  {editingProduct ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="py-2.5 px-4 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-sm text-xs font-semibold tracking-wider transition-colors cursor-pointer"
+                  className="p-1 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer"
                 >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingProduct || uploadProgress}
-                  className="flex items-center gap-1.5 py-2.5 px-5 bg-stone-950 hover:bg-stone-850 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer disabled:opacity-50"
-                >
-                  {isSavingProduct || uploadProgress ? (
-                    <>
-                      <Loader2 size={12} className="animate-spin" />
-                      Đang lưu...
-                    </>
-                  ) : (
-                    <>
-                      <Save size={12} />
-                      {editingProduct ? 'Cập nhật' : 'Thêm mới'}
-                    </>
-                  )}
+                  <X size={18} />
                 </button>
               </div>
-            </form>
 
-          </div>
-        </div>
-      )}
+              {/* Modal Form */}
+              <form onSubmit={handleSaveProduct} className="flex flex-col flex-1 min-h-0">
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                      Tên hoặc Mã hoa
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ví dụ: Bó hoa hồng lụa Rosy Premium"
+                      value={prodName}
+                      onChange={(e) => setProdName(e.target.value)}
+                      className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                        Giá bán (VND)
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Ví dụ: 380000 hoặc 380k"
+                        value={prodPrice}
+                        onChange={(e) => setProdPrice(e.target.value)}
+                        className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+                      />
+                      {prodPrice ? (
+                        <span className="text-[10px] text-stone-500 mt-1 block font-medium">
+                          = {parsePriceInput(prodPrice).toLocaleString('vi-VN')}đ
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                        Phân loại hoa
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ví dụ: Hoa hồng, Tulip, Hoa cưới..."
+                        value={prodCategory}
+                        onChange={(e) => setProdCategory(e.target.value)}
+                        className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                        Trạng thái hiển thị
+                      </label>
+                      <select
+                        value={prodStatus}
+                        onChange={(e) => setProdStatus(e.target.value as 'active' | 'inactive')}
+                        className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+                      >
+                        <option value="active">Hiển thị bán (Active)</option>
+                        <option value="inactive">Tạm ẩn (Inactive)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                        Lượt xem ban đầu
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={prodViews}
+                        onChange={(e) => setProdViews(e.target.value)}
+                        className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Upload ảnh */}
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                      Hình ảnh hoa (Tỉ lệ khuyến nghị 3:4 hoặc 1:1)
+                    </label>
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      className="border-2 border-dashed border-stone-200 hover:border-stone-400 bg-stone-50 hover:bg-stone-100/50 rounded-md p-5 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-2 group min-h-[140px]"
+                    >
+                      <input
+                        type="file"
+                        ref={fileInputRef}
+                        onChange={handleFileChange}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          ;(e.target as HTMLInputElement).value = ''
+                        }}
+                        accept="image/*"
+                        className="hidden"
+                      />
+                      {imagePreview ? (
+                        <div className="relative w-24 h-32 border border-stone-200 rounded-sm overflow-hidden bg-white shadow-xs">
+                          <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-stone-950/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Upload size={16} className="text-white" />
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <Upload size={22} className="text-stone-400 group-hover:text-stone-600 transition-colors" />
+                          <div className="text-stone-600 text-xs font-medium">Bấm để tải ảnh lên</div>
+                          <div className="text-[10px] text-stone-400">JPG, PNG, WEBP</div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Modal Footer Actions */}
+                <div className="px-6 py-4 border-t border-stone-100 flex justify-end gap-3 shrink-0 bg-stone-50/60">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="py-2.5 px-4 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-sm text-xs font-semibold tracking-wider transition-colors cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingProduct || uploadProgress}
+                    className="flex items-center gap-1.5 py-2.5 px-5 bg-stone-950 hover:bg-stone-800 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingProduct || uploadProgress ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" />
+                        Đang lưu...
+                      </>
+                    ) : (
+                      <>
+                        <Save size={12} />
+                        {editingProduct ? 'Cập nhật' : 'Thêm mới'}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

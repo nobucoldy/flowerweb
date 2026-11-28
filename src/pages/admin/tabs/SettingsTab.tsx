@@ -58,110 +58,120 @@ export const SettingsTab: React.FC = () => {
   }
 
   return (
-    <div className="max-w-2xl bg-white border border-stone-200 rounded-sm shadow-xs p-8">
-      <h2 className="text-base font-medium font-serif tracking-wide text-stone-950 mb-6">
-        Cấu hình thông tin Shop & Số điện thoại
-      </h2>
+    <div className="max-w-3xl bg-white border border-stone-200 rounded-md shadow-xs overflow-hidden animate-fade-in">
+      <div className="px-5 py-3.5 border-b border-stone-100 flex items-center justify-between">
+        <h2 className="text-sm font-bold text-stone-900">
+          Thông tin liên hệ &amp; Cấu hình đặt hàng
+        </h2>
+        {settingsSuccess && (
+          <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 rounded-sm text-emerald-700 text-[11px] font-semibold">
+            Đã lưu cấu hình thành công!
+          </span>
+        )}
+      </div>
 
-      {settingsSuccess && (
-        <div className="mb-6 p-3 bg-green-50 border border-green-200/50 rounded-sm text-green-700 text-xs">
-          Cập nhật cài đặt thành công!
-        </div>
-      )}
+      <form onSubmit={handleSaveSettings}>
+        <div className="p-5 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                Tên cửa hàng
+              </label>
+              <input
+                type="text"
+                required
+                value={shopName}
+                onChange={(e) => setShopName(e.target.value)}
+                className="w-full text-xs sm:text-sm px-3 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+              />
+            </div>
 
-      <form onSubmit={handleSaveSettings} className="space-y-6">
-        <div>
-          <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
-            Tên cửa hàng (Shop Name)
-          </label>
-          <input
-            type="text"
-            required
-            value={shopName}
-            onChange={(e) => setShopName(e.target.value)}
-            className="w-full text-sm px-4 py-3 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all duration-200"
-          />
-        </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                Địa chỉ cửa hàng
+              </label>
+              <input
+                type="text"
+                required
+                value={shopAddress}
+                onChange={(e) => setShopAddress(e.target.value)}
+                className="w-full text-xs sm:text-sm px-3 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+              />
+            </div>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
-              Số điện thoại Zalo nhận đơn
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Ví dụ: 0363645261"
-              value={zaloPhone}
-              onChange={(e) => setZaloPhone(e.target.value)}
-              className="w-full text-sm px-4 py-3 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all duration-200"
-            />
-            <p className="mt-1 text-[10px] text-stone-400">
-              Khách gửi đơn sẽ mở: <span className="font-mono">zalo.me/{zaloPhone}</span>
-            </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                Số Zalo nhận đơn
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: 0363645261"
+                value={zaloPhone}
+                onChange={(e) => setZaloPhone(e.target.value)}
+                className="w-full text-xs sm:text-sm px-3 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+              />
+              <p className="mt-1 text-[10px] text-stone-400">
+                Link mở: <span className="font-mono">zalo.me/{zaloPhone}</span>
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                Số Hotline gọi trực tiếp
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ví dụ: 0363645261"
+                value={hotline}
+                onChange={(e) => setHotline(e.target.value)}
+                className="w-full text-xs sm:text-sm px-3 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all"
+              />
+              <p className="mt-1 text-[10px] text-stone-400">
+                Hiển thị ở nút gọi nổi &amp; đầu trang
+              </p>
+            </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
-              Số điện thoại Hotline gọi trực tiếp
+            <label className="block text-[11px] font-semibold text-stone-500 uppercase tracking-wider mb-1">
+              Mẫu lời chào đầu đơn hàng
             </label>
-            <input
-              type="text"
+            <textarea
               required
-              placeholder="Ví dụ: 0363645261"
-              value={hotline}
-              onChange={(e) => setHotline(e.target.value)}
-              className="w-full text-sm px-4 py-3 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all duration-200"
+              rows={2}
+              value={messageTemplate}
+              onChange={(e) => setMessageTemplate(e.target.value)}
+              className="w-full text-xs sm:text-sm px-3 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all resize-none"
             />
             <p className="mt-1 text-[10px] text-stone-400">
-              Nút gọi nổi & trên thanh Header
+              Dòng đầu tiên trong tin nhắn copy đơn hàng khi khách gửi qua Zalo.
             </p>
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
-            Địa chỉ cửa hàng
-          </label>
-          <input
-            type="text"
-            required
-            value={shopAddress}
-            onChange={(e) => setShopAddress(e.target.value)}
-            className="w-full text-sm px-4 py-3 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all duration-200"
-          />
+        <div className="px-5 py-3.5 border-t border-stone-100 bg-stone-50/60 flex justify-end">
+          <button
+            type="submit"
+            disabled={isSavingSettings}
+            className="inline-flex items-center justify-center gap-1.5 py-2 px-5 bg-stone-950 hover:bg-stone-800 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {isSavingSettings ? (
+              <>
+                <Loader2 size={13} className="animate-spin" />
+                Đang lưu...
+              </>
+            ) : (
+              <>
+                <Save size={13} />
+                Lưu cấu hình
+              </>
+            )}
+          </button>
         </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2">
-            Mẫu lời chào đầu đơn hàng
-          </label>
-          <textarea
-            required
-            rows={3}
-            value={messageTemplate}
-            onChange={(e) => setMessageTemplate(e.target.value)}
-            className="w-full text-sm px-4 py-3 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden transition-all duration-200 resize-none"
-          />
-          <p className="mt-1 text-[10px] text-stone-400">
-            Dòng đầu tiên xuất hiện trong tin nhắn copy đơn hàng mà khách sẽ dán gửi cho bạn.
-          </p>
-        </div>
-
-        <button
-          type="submit"
-          disabled={isSavingSettings}
-          className="flex items-center justify-center gap-1.5 py-3 px-6 bg-stone-950 hover:bg-stone-850 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer disabled:opacity-50"
-        >
-          {isSavingSettings ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <>
-              <Save size={14} />
-              Lưu cấu hình
-            </>
-          )}
-        </button>
       </form>
     </div>
   )

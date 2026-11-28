@@ -85,7 +85,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onImageClick 
           >
             {isAdding && <span className="absolute inset-0 animate-add-sheen bg-white/15" />}
             <Plus size={14} className="relative" />
-            <span className="relative">Thêm vào giỏ</span>
+            <span className="relative sm:hidden">Thêm</span>
+            <span className="relative hidden sm:inline">Thêm vào giỏ</span>
           </button>
         </div>
       </div>

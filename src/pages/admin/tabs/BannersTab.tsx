@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Plus, Edit, Trash2, Eye, EyeOff, Upload, X, Loader2, Save, Sliders } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Plus, Edit, Trash2, Eye, EyeOff, Upload, X, Loader2, Save, Sliders, RefreshCw } from 'lucide-react'
 import { supabase, supabaseAdmin, uploadStorageImage } from '../../../lib/supabaseClient'
 import type { ShopBanner } from '../types'
 import { compressImage, validateImageFile } from '../../../lib/imageUtils'
@@ -215,117 +216,114 @@ export const BannersTab: React.FC<BannersTabProps> = ({ onBannersCountChange }) 
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-medium font-serif tracking-wide text-stone-950">
-            Quản lý Banner trang chủ
-          </h2>
-          <p className="text-xs text-stone-400">
-            Các hình ảnh banner ngang (tỉ lệ 16:9 hoặc 21:9) tự động trượt chạy ở phần đầu trang chủ của shop.
-          </p>
-        </div>
+    <div className="space-y-4 animate-fade-in">
+      {/* Thanh công cụ gọn */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-md border border-stone-200 shadow-xs">
+        <p className="text-xs text-stone-500">
+          Hiển thị <strong className="text-stone-900">{banners.length}</strong> banner (tỉ lệ khuyên dùng 16:9 hoặc 21:9)
+        </p>
 
-        <div className="flex items-center gap-3">
-          <button 
+        <div className="flex items-center gap-2 shrink-0">
+          <button
             onClick={fetchBanners}
-            className="text-stone-500 hover:text-stone-950 text-xs font-semibold uppercase tracking-wider cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-stone-200 hover:bg-stone-50 text-stone-600 hover:text-stone-950 rounded-md text-xs font-medium cursor-pointer transition-colors"
           >
+            <RefreshCw size={13} />
             Tải lại
           </button>
           <button
             onClick={() => handleOpenBannerModal()}
-            className="flex items-center gap-1.5 px-4 py-2 bg-stone-950 hover:bg-stone-850 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-stone-950 hover:bg-stone-800 text-stone-50 rounded-md text-xs font-semibold transition-colors cursor-pointer"
           >
-            <Plus size={14} /> Thêm banner mới
+            <Plus size={14} /> Thêm banner
           </button>
         </div>
       </div>
 
       {loadingBanners ? (
-        <div className="py-20 flex flex-col items-center justify-center text-stone-400 text-sm gap-2">
-          <Loader2 className="animate-spin text-stone-850" size={24} />
+        <div className="py-16 flex flex-col items-center justify-center text-stone-400 text-xs gap-2 bg-white border border-stone-200 rounded-md">
+          <Loader2 className="animate-spin text-stone-800" size={22} />
           Đang tải danh sách banner...
         </div>
       ) : banners.length === 0 ? (
-        <div className="text-center py-20 bg-white border border-stone-200 rounded-sm p-6">
-          <Sliders size={32} className="mx-auto text-stone-300 mb-2" />
-          <p className="text-stone-400 text-sm font-serif italic mb-4">
+        <div className="text-center py-14 bg-white border border-stone-200 rounded-md p-6">
+          <Sliders size={28} className="mx-auto text-stone-300 mb-2" />
+          <p className="text-stone-400 text-xs font-serif italic mb-3">
             Chưa có ảnh banner trang chủ nào.
           </p>
           <button
             onClick={() => handleOpenBannerModal()}
-            className="px-4 py-2 bg-stone-950 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider cursor-pointer"
+            className="px-3.5 py-2 bg-stone-950 text-stone-50 rounded-md text-xs font-semibold cursor-pointer"
           >
-            Thêm banner đầu tiên
+            + Thêm banner đầu tiên
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {banners.map((bn, idx) => (
-            <div key={bn.id} className="bg-white border border-stone-200 rounded-xl overflow-hidden shadow-xs flex flex-col">
-              <div className="relative aspect-[16/9] bg-stone-100 overflow-hidden group">
-                <img 
-                  src={bn.image_url} 
-                  alt={bn.title || 'Banner'} 
+            <div key={bn.id} className="bg-white border border-stone-200 rounded-md overflow-hidden shadow-xs flex flex-col">
+              <div className="relative aspect-[16/9] bg-stone-100 overflow-hidden">
+                <img
+                  src={bn.image_url}
+                  alt={bn.title || 'Banner'}
                   className={`w-full h-full object-cover object-center transition-all ${!bn.is_active ? 'opacity-40 grayscale' : ''}`}
                   loading="lazy"
                 />
-                <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
-                  <span className="bg-stone-950/80 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-xs">
+                <div className="absolute top-2 left-2 flex items-center gap-1.5 z-10">
+                  <span className="bg-stone-950/80 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-xs">
                     #{idx + 1}
                   </span>
                   {bn.is_active ? (
-                    <span className="bg-emerald-600 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded shadow-xs flex items-center gap-1">
-                      <Eye size={10} /> Đang hiển thị
+                    <span className="bg-emerald-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-xs flex items-center gap-1">
+                      <Eye size={10} /> Hiện
                     </span>
                   ) : (
-                    <span className="bg-stone-600 text-white text-[10px] font-bold uppercase px-2 py-0.5 rounded shadow-xs flex items-center gap-1">
-                      <EyeOff size={10} /> Đã tạm ẩn
+                    <span className="bg-stone-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-xs flex items-center gap-1">
+                      <EyeOff size={10} /> Ẩn
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="p-4 flex-grow flex flex-col justify-between">
-                <div>
-                  <h4 className="font-serif text-sm font-medium text-stone-900 leading-snug">
-                    {bn.title || <span className="text-stone-400 italic text-xs font-sans">(Chưa đặt tiêu đề)</span>}
+              <div className="p-3.5 flex-grow flex flex-col justify-between">
+                <div className="min-w-0">
+                  <h4 className="text-xs font-semibold text-stone-900 truncate">
+                    {bn.title || <span className="text-stone-400 italic font-normal">(Chưa đặt tiêu đề)</span>}
                   </h4>
                   {bn.sub_title && (
-                    <p className="text-xs text-stone-500 mt-1 line-clamp-2">
+                    <p className="text-[11px] text-stone-500 mt-0.5 line-clamp-1">
                       {bn.sub_title}
                     </p>
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-stone-100 flex items-center justify-between mt-3 text-xs">
+                <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between mt-2.5 text-xs">
                   <button
                     onClick={() => handleToggleBannerStatus(bn.id, bn.is_active)}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                    className={`flex items-center gap-1 px-2 py-1 rounded-sm text-[11px] font-medium cursor-pointer transition-colors ${
                       bn.is_active
                         ? 'bg-amber-50 text-amber-800 hover:bg-amber-100'
                         : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                     }`}
                   >
-                    {bn.is_active ? <EyeOff size={12} /> : <Eye size={12} />}
-                    {bn.is_active ? 'Tạm ẩn' : 'Bật hiển thị'}
+                    {bn.is_active ? <EyeOff size={11} /> : <Eye size={11} />}
+                    {bn.is_active ? 'Tạm ẩn' : 'Hiển thị'}
                   </button>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleOpenBannerModal(bn)}
-                      className="p-1.5 text-stone-500 hover:text-stone-900 rounded cursor-pointer"
+                      className="p-1.5 text-stone-500 hover:text-stone-950 border border-stone-100 hover:border-stone-300 rounded-sm cursor-pointer transition-colors"
                       title="Sửa banner"
                     >
-                      <Edit size={14} />
+                      <Edit size={13} />
                     </button>
                     <button
                       onClick={() => handleDeleteBanner(bn.id)}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded cursor-pointer"
+                      className="p-1.5 text-stone-400 hover:text-rose-600 border border-stone-100 hover:border-rose-200 rounded-sm cursor-pointer transition-colors"
                       title="Xóa banner"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={13} />
                     </button>
                   </div>
                 </div>
@@ -336,147 +334,153 @@ export const BannersTab: React.FC<BannersTabProps> = ({ onBannersCountChange }) 
       )}
 
       {/* MODAL THÊM / SỬA BANNER TRANG CHỦ */}
-      {isBannerModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-md w-full max-w-lg shadow-xl overflow-hidden animate-slide-up max-h-[90vh] flex flex-col">
-            <div className="px-6 py-5 border-b border-stone-100 flex items-center justify-between">
-              <h3 className="text-base font-medium font-serif tracking-wide text-stone-950">
-                {editingBanner ? 'Chỉnh sửa banner trang chủ' : 'Thêm banner trang chủ mới'}
-              </h3>
-              <button 
-                onClick={() => setIsBannerModalOpen(false)}
-                className="p-1 rounded-full text-stone-400 hover:text-stone-700 cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveBanner} className="p-6 space-y-4 overflow-y-auto">
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
-                  Ảnh banner khổ ngang (tỉ lệ 16:9 hoặc 21:9) <span className="text-rose-600">*</span>
-                </label>
-                <div 
-                  onClick={() => bnFileInputRef.current?.click()}
-                  className="border-2 border-dashed border-stone-200 hover:border-stone-400 rounded-md p-4 text-center cursor-pointer transition-colors bg-stone-50"
-                >
-                  {isProcessingBannerImg ? (
-                    <div className="py-8 flex flex-col items-center justify-center text-stone-500 gap-2">
-                      <Loader2 size={24} className="animate-spin text-stone-700" />
-                      <p className="text-xs font-medium text-stone-600">Đang tối ưu dung lượng ảnh...</p>
-                    </div>
-                  ) : bnImagePreview ? (
-                    <div className="relative aspect-[16/9] mx-auto overflow-hidden rounded">
-                      <img src={bnImagePreview} alt="Preview" className="w-full h-full object-cover object-center" />
-                      <span className="absolute bottom-2 right-2 bg-stone-900/80 text-white text-[10px] px-2 py-0.5 rounded">
-                        Bấm để chọn ảnh khác
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="py-6 flex flex-col items-center text-stone-400">
-                      <Upload size={24} className="mb-2" />
-                      <p className="text-xs font-medium text-stone-600">Bấm để tải ảnh banner từ máy tính</p>
-                      <p className="text-[10px] text-stone-400">Khuyến nghị ảnh khổ ngang sắc nét, độ phân giải cao</p>
-                    </div>
-                  )}
-                  <input 
-                    ref={bnFileInputRef}
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
-                    onChange={handleBannerImageChange}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      ;(e.target as HTMLInputElement).value = ''
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">
-                  Hoặc dán URL ảnh trực tiếp
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://images.unsplash.com/..."
-                  value={bnImagePreview && !bnImagePreview.startsWith('data:') ? bnImagePreview : ''}
-                  onChange={(e) => {
-                    setBnImagePreview(e.target.value)
-                    setBnSelectedFile(null)
-                  }}
-                  className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">
-                  Tiêu đề banner <span className="text-stone-400 font-normal lowercase">(không bắt buộc)</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: Nghệ Thuật Hoa Lụa Cao Cấp"
-                  value={bnTitle}
-                  onChange={(e) => setBnTitle(e.target.value)}
-                  className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">
-                  Dòng mô tả phụ <span className="text-stone-400 font-normal lowercase">(không bắt buộc)</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ví dụ: Tinh tế trong từng đường nét • Thiết kế theo yêu cầu"
-                  value={bnSubTitle}
-                  onChange={(e) => setBnSubTitle(e.target.value)}
-                  className="w-full text-sm px-4 py-2.5 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden"
-                />
-              </div>
-
-              <label className="flex items-center gap-2 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={bnIsActive}
-                  onChange={(e) => setBnIsActive(e.target.checked)}
-                  className="rounded text-stone-900 focus:ring-0"
-                />
-                <span className="text-xs font-semibold text-stone-700">Kích hoạt hiển thị ngay trên trang chủ</span>
-              </label>
-
-              <div className="flex justify-end gap-3 border-t border-stone-100 pt-4 mt-4">
+      {isBannerModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/50 backdrop-blur-xs p-4 sm:p-6 flex justify-center items-start sm:items-center">
+            <div className="bg-white rounded-md w-full max-w-lg max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-3rem)] shadow-2xl flex flex-col overflow-hidden my-auto">
+              <div className="px-6 py-4 border-b border-stone-100 flex items-center justify-between shrink-0 bg-white">
+                <h3 className="text-base font-medium font-serif tracking-wide text-stone-950">
+                  {editingBanner ? 'Chỉnh sửa banner trang chủ' : 'Thêm banner trang chủ mới'}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setIsBannerModalOpen(false)}
-                  className="py-2.5 px-4 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-sm text-xs font-semibold cursor-pointer"
+                  className="p-1 rounded-full text-stone-400 hover:text-stone-700 cursor-pointer"
                 >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingBanner || isProcessingBannerImg}
-                  className="flex items-center gap-1.5 py-2.5 px-5 bg-stone-950 hover:bg-stone-850 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
-                >
-                  {isSavingBanner ? (
-                    <>
-                      <Loader2 size={12} className="animate-spin" /> Đang lưu...
-                    </>
-                  ) : isProcessingBannerImg ? (
-                    <>
-                      <Loader2 size={12} className="animate-spin" /> Đang xử lý ảnh...
-                    </>
-                  ) : (
-                    <>
-                      <Save size={12} /> {editingBanner ? 'Cập nhật' : 'Đăng banner'}
-                    </>
-                  )}
+                  <X size={18} />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+
+              <form onSubmit={handleSaveBanner} className="flex flex-col flex-1 min-h-0">
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1.5">
+                      Ảnh banner khổ ngang (tỉ lệ 16:9 hoặc 21:9) <span className="text-rose-600">*</span>
+                    </label>
+                    <div
+                      onClick={() => bnFileInputRef.current?.click()}
+                      className="border-2 border-dashed border-stone-200 hover:border-stone-400 rounded-md p-4 text-center cursor-pointer transition-colors bg-stone-50"
+                    >
+                      {isProcessingBannerImg ? (
+                        <div className="py-6 flex flex-col items-center justify-center text-stone-500 gap-2">
+                          <Loader2 size={22} className="animate-spin text-stone-700" />
+                          <p className="text-xs font-medium text-stone-600">Đang tối ưu dung lượng ảnh...</p>
+                        </div>
+                      ) : bnImagePreview ? (
+                        <div className="relative aspect-[16/9] max-h-44 mx-auto overflow-hidden rounded">
+                          <img src={bnImagePreview} alt="Preview" className="w-full h-full object-cover object-center" />
+                          <span className="absolute bottom-2 right-2 bg-stone-900/80 text-white text-[10px] px-2 py-0.5 rounded">
+                            Bấm để chọn ảnh khác
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="py-5 flex flex-col items-center text-stone-400">
+                          <Upload size={22} className="mb-1.5" />
+                          <p className="text-xs font-medium text-stone-600">Bấm để tải ảnh banner từ máy tính</p>
+                          <p className="text-[10px] text-stone-400">Khuyến nghị ảnh khổ ngang sắc nét</p>
+                        </div>
+                      )}
+                      <input
+                        ref={bnFileInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleBannerImageChange}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          ;(e.target as HTMLInputElement).value = ''
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                      Hoặc dán URL ảnh trực tiếp
+                    </label>
+                    <input
+                      type="url"
+                      placeholder="https://images.unsplash.com/..."
+                      value={bnImagePreview && !bnImagePreview.startsWith('data:') ? bnImagePreview : ''}
+                      onChange={(e) => {
+                        setBnImagePreview(e.target.value)
+                        setBnSelectedFile(null)
+                      }}
+                      className="w-full text-sm px-3.5 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                      Tiêu đề banner <span className="text-stone-400 font-normal lowercase">(không bắt buộc)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ví dụ: Nghệ Thuật Hoa Lụa Cao Cấp"
+                      value={bnTitle}
+                      onChange={(e) => setBnTitle(e.target.value)}
+                      className="w-full text-sm px-3.5 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-500 uppercase tracking-wider mb-1">
+                      Dòng mô tả phụ <span className="text-stone-400 font-normal lowercase">(không bắt buộc)</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ví dụ: Tinh tế trong từng đường nét • Thiết kế theo yêu cầu"
+                      value={bnSubTitle}
+                      onChange={(e) => setBnSubTitle(e.target.value)}
+                      className="w-full text-sm px-3.5 py-2 bg-stone-50 border border-stone-200 focus:border-stone-900 rounded-sm focus:outline-hidden"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 cursor-pointer pt-1">
+                    <input
+                      type="checkbox"
+                      checked={bnIsActive}
+                      onChange={(e) => setBnIsActive(e.target.checked)}
+                      className="rounded text-stone-900 focus:ring-0"
+                    />
+                    <span className="text-xs font-semibold text-stone-700">Kích hoạt hiển thị ngay trên trang chủ</span>
+                  </label>
+                </div>
+
+                <div className="px-6 py-4 border-t border-stone-100 flex justify-end gap-3 shrink-0 bg-stone-50/60">
+                  <button
+                    type="button"
+                    onClick={() => setIsBannerModalOpen(false)}
+                    className="py-2 px-4 bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-sm text-xs font-semibold cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingBanner || isProcessingBannerImg}
+                    className="flex items-center gap-1.5 py-2 px-5 bg-stone-950 hover:bg-stone-800 text-stone-50 rounded-sm text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingBanner ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" /> Đang lưu...
+                      </>
+                    ) : isProcessingBannerImg ? (
+                      <>
+                        <Loader2 size={12} className="animate-spin" /> Đang xử lý ảnh...
+                      </>
+                    ) : (
+                      <>
+                        <Save size={12} /> {editingBanner ? 'Cập nhật' : 'Đăng banner'}
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

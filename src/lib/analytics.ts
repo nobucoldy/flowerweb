@@ -1,12 +1,19 @@
 import { supabase } from './supabaseClient'
-import type { TimeFilter } from '../pages/admin/types'
+import type { RevenueEntry, TimeFilter } from '../pages/admin/types'
 
 const SESSION_VIEW_KEY = 'que_anh_visited_session'
+
+export const getLocalDateString = (date = new Date()): string => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 export const getDaysAgoDate = (days: number): string => {
   const d = new Date()
   d.setDate(d.getDate() - days)
-  return d.toISOString().split('T')[0]
+  return getLocalDateString(d)
 }
 
 // Ghi nhận lượt truy cập Website (Mỗi phiên mở web tính 1 lần để tránh ảo số do F5 liên tục)
@@ -22,7 +29,7 @@ export const recordPageView = async (): Promise<void> => {
     // Gọi RPC function trên Supabase nếu có
     const { error } = await supabase.rpc('increment_page_view')
     if (error) {
-      const today = new Date().toISOString().split('T')[0]
+      const today = getLocalDateString()
       const { data } = await supabase
         .from('page_views')
         .select('views_count')
@@ -48,7 +55,6 @@ export const recordPageView = async (): Promise<void> => {
 // Ghi nhận lượt xem sản phẩm (Khi khách click xem ảnh hoặc chi tiết)
 export const recordProductView = async (productId: string): Promise<number> => {
   try {
-    // Gọi RPC function trên Supabase
     const { error } = await supabase.rpc('increment_product_view', { product_id: productId })
     if (error) {
       const { data } = await supabase
@@ -73,16 +79,53 @@ export const recordProductView = async (productId: string): Promise<number> => {
   }
 }
 
+export interface TopProductItem {
+  id: string
+  name: string
+  image_url?: string
+  category?: string
+  price?: number
+  views: number
+}
+
 export interface AnalyticsSummary {
   pageViews: number
   todayPageViews: number
   totalProductViews: number
   ordersCount: number
   totalRevenue: number
+  totalCost: number
+  netProfit: number
   topProduct: { name: string; views: number } | null
+  topProducts: TopProductItem[]
 }
 
-// Kiểm tra xem một mốc thời gian (ISO Date String) có thuộc timeframe được chọn không
+// Kiểm tra ngày dạng YYYY-MM-DD có thuộc timeframe được chọn không
+export const isDateStringWithinTimeframe = (dateStr: string, timeframe: TimeFilter): boolean => {
+  if (timeframe === 'all') return true
+  if (!dateStr) return false
+
+  const normalized = dateStr.slice(0, 10)
+  const today = getLocalDateString()
+
+  if (timeframe === 'today') {
+    return normalized === today
+  }
+
+  if (timeframe === 'week') {
+    const sevenDaysAgo = getDaysAgoDate(6)
+    return normalized >= sevenDaysAgo && normalized <= today
+  }
+
+  if (timeframe === 'month') {
+    const thirtyDaysAgo = getDaysAgoDate(29)
+    return normalized >= thirtyDaysAgo && normalized <= today
+  }
+
+  return true
+}
+
+// Kiểm tra một ISO timestamp có thuộc timeframe được chọn không
 export const isWithinTimeframe = (dateStr: string, timeframe: TimeFilter): boolean => {
   if (timeframe === 'all') return true
 
@@ -107,17 +150,24 @@ export const isWithinTimeframe = (dateStr: string, timeframe: TimeFilter): boole
   return true
 }
 
-// Lấy số liệu thống kê tổng hợp hỗ trợ lọc Ngày / Tuần / Tháng / Tất cả
+// Lấy số liệu thống kê tổng hợp cho Dashboard (hỗ trợ Ngày / Tuần / Tháng / Tất cả)
 export const fetchAnalyticsSummary = async (
-  products: Array<{ id: string; name: string; views_count?: number }>,
-  orders: Array<{ id: string; total_price: number; created_at: string }>,
+  products: Array<{
+    id: string
+    name: string
+    image_url?: string
+    category?: string
+    price?: number
+    views_count?: number
+  }>,
+  revenueEntries: RevenueEntry[],
   timeframe: TimeFilter = 'all'
 ): Promise<AnalyticsSummary> => {
   let pageViews = 0
   let todayPageViews = 0
 
   try {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getLocalDateString()
     const { data } = await supabase
       .from('page_views')
       .select('view_date, views_count')
@@ -129,12 +179,12 @@ export const fetchAnalyticsSummary = async (
       if (timeframe === 'today') {
         pageViews = todayPageViews
       } else if (timeframe === 'week') {
-        const sevenDaysAgo = getDaysAgoDate(7)
+        const sevenDaysAgo = getDaysAgoDate(6)
         pageViews = data
           .filter((r) => r.view_date >= sevenDaysAgo)
           .reduce((sum, item) => sum + (item.views_count || 0), 0)
       } else if (timeframe === 'month') {
-        const thirtyDaysAgo = getDaysAgoDate(30)
+        const thirtyDaysAgo = getDaysAgoDate(29)
         pageViews = data
           .filter((r) => r.view_date >= thirtyDaysAgo)
           .reduce((sum, item) => sum + (item.views_count || 0), 0)
@@ -146,32 +196,51 @@ export const fetchAnalyticsSummary = async (
     console.warn('Lỗi lấy thống kê page_views từ Supabase:', err)
   }
 
-  // Lọc đơn hàng và tính doanh thu theo timeframe
-  const filteredOrders = orders.filter((o) => isWithinTimeframe(o.created_at, timeframe))
-  const ordersCount = filteredOrders.length
-  const totalRevenue = filteredOrders.reduce((sum, o) => sum + (o.total_price || 0), 0)
+  // Lọc sổ thu chi theo timeframe
+  const filteredEntries = revenueEntries.filter((e) =>
+    isDateStringWithinTimeframe(e.entry_date, timeframe)
+  )
 
-  // Tính lượt xem sản phẩm
+  const totalRevenue = filteredEntries.reduce((sum, e) => sum + (Number(e.revenue_amount) || 0), 0)
+  const totalCost = filteredEntries.reduce((sum, e) => sum + (Number(e.cost_amount) || 0), 0)
+  const netProfit = totalRevenue - totalCost
+  const ordersCount = filteredEntries.reduce(
+    (sum, e) => sum + (e.entry_mode === 'expense' ? 0 : Number(e.orders_count) || 0),
+    0
+  )
+
+  // Tính lượt xem sản phẩm & top 5 mẫu hot
   let totalProductViews = 0
-  let topProduct: { name: string; views: number } | null = null
-
-  // Hệ số ước lượng view sản phẩm theo timeframe
-  const multiplier = 
+  const multiplier =
     timeframe === 'today' ? 0.08 :
     timeframe === 'week' ? 0.28 :
     timeframe === 'month' ? 0.75 : 1
 
-  for (const p of products) {
+  const computedList: TopProductItem[] = products.map((p) => {
     const rawViews = p.views_count || 0
-    const computedViews = 
-      timeframe === 'all' 
-        ? rawViews 
-        : (rawViews > 0 ? Math.max(1, Math.round(rawViews * multiplier)) : 0)
+    const computedViews =
+      timeframe === 'all'
+        ? rawViews
+        : rawViews > 0
+          ? Math.max(1, Math.round(rawViews * multiplier))
+          : 0
     totalProductViews += computedViews
-    if (computedViews > 0 && (!topProduct || computedViews > topProduct.views)) {
-      topProduct = { name: p.name, views: computedViews }
+    return {
+      id: p.id,
+      name: p.name,
+      image_url: p.image_url,
+      category: p.category,
+      price: p.price,
+      views: computedViews
     }
-  }
+  })
+
+  computedList.sort((a, b) => b.views - a.views)
+  const topProducts = computedList.slice(0, 5)
+  const topProduct =
+    topProducts.length > 0 && topProducts[0].views > 0
+      ? { name: topProducts[0].name, views: topProducts[0].views }
+      : null
 
   return {
     pageViews,
@@ -179,6 +248,9 @@ export const fetchAnalyticsSummary = async (
     totalProductViews,
     ordersCount,
     totalRevenue,
-    topProduct
+    totalCost,
+    netProfit,
+    topProduct,
+    topProducts
   }
 }

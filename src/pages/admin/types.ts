@@ -46,18 +46,25 @@ export interface AdminProduct {
   created_at?: string
 }
 
-export interface DraftOrderItem {
-  product_id: string
-  product_name: string
-  price: number
-  quantity: number
-}
+export type RevenueEntryMode = 'order' | 'daily' | 'expense'
 
-export interface DraftOrder {
+export interface RevenueEntry {
   id: string
-  items: DraftOrderItem[]
-  total_price: number
+  entry_date: string
+  entry_mode: RevenueEntryMode
+  title: string
+  revenue_amount: number
+  cost_amount: number
+  orders_count: number
+  note?: string
   created_at: string
 }
 
-export type AdminTab = 'products' | 'banners' | 'showcase' | 'feedback' | 'orders' | 'settings'
+export type AdminTab =
+  | 'dashboard'
+  | 'products'
+  | 'revenue'
+  | 'banners'
+  | 'showcase'
+  | 'feedback'
+  | 'settings'

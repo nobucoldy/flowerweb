@@ -241,3 +241,28 @@ CREATE POLICY "Admin update storage products" ON storage.objects
 DROP POLICY IF EXISTS "Admin delete storage products" ON storage.objects;
 CREATE POLICY "Admin delete storage products" ON storage.objects
   FOR DELETE TO authenticated USING (bucket_id = 'products');
+
+-- ========================================================
+-- 9. BẢNG QUẢN LÝ DOANH THU & THU CHI (revenue_entries)
+-- ========================================================
+CREATE TABLE IF NOT EXISTS public.revenue_entries (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+  entry_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  entry_mode TEXT NOT NULL CHECK (entry_mode IN ('order', 'daily', 'expense')),
+  title TEXT NOT NULL,
+  revenue_amount NUMERIC NOT NULL DEFAULT 0 CHECK (revenue_amount >= 0),
+  cost_amount NUMERIC NOT NULL DEFAULT 0 CHECK (cost_amount >= 0),
+  orders_count INTEGER NOT NULL DEFAULT 1 CHECK (orders_count >= 0),
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_revenue_entries_date
+  ON public.revenue_entries(entry_date DESC, created_at DESC);
+
+ALTER TABLE public.revenue_entries ENABLE ROW LEVEL SECURITY;
+
+-- Chỉ Admin đã đăng nhập mới được xem và quản lý sổ thu chi
+DROP POLICY IF EXISTS "Admin manage revenue_entries" ON public.revenue_entries;
+CREATE POLICY "Admin manage revenue_entries" ON public.revenue_entries
+  FOR ALL TO authenticated USING (true) WITH CHECK (true);
